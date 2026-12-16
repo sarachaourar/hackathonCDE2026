@@ -17,6 +17,11 @@
 - The conversion changed no notebook code: modules are byte-for-byte the `%%writefile`
   cells (only the Colab export's "Commented out IPython magic" markers were removed).
 
+- `use_data_lidar.py` (Group E's `data-lidar` loader): executed end-to-end on the real
+  downloaded tiles (CPU): training steps with decreasing loss, full test-tile scoring
+  with cylinder voting and mIoU over the 6 change classes. Absolute scores meaningless
+  with untrained weights.
+
 ## Not checked yet (needs the real data / GPU)
-Loading the checkpoint, the real test-set score (80.12 % target), training speed and
-memory on a GPU. Every group member must be able to explain any line (orals).
+Loading the checkpoint, the real test-set score with her trained weights (80.12 %
+target), training speed and memory on a GPU. Every group member must be able to explain any line (orals).

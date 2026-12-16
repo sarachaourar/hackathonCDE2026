@@ -63,6 +63,27 @@ python evaluate.py runs/seed0/best_miou_ch.pt --config configs/siamkpconv_urb3dc
 Edit `configs/siamkpconv_urb3dcd.yaml`: the three `data/*_dir` paths and `output.dir`
 (use a Drive path on Colab so checkpoints survive disconnects).
 
+## Group E's loader (`data-lidar`)
+
+`use_data_lidar.py` runs the same model on group E's loader
+(https://github.com/modiius/data-lidar): it downloads the 1 m tiles from HuggingFace,
+cuts the same 50 m cylinders, and its batches already follow the Pointcept convention —
+so this is a plain adapter, no format conversion. Three checks: a short training run
+(NLL + class weights + L2, as in the original loss), full test-time scoring of one tile
+with cylinder voting (log-probabilities index-added per tile point), per-class IoU,
+mIoU over the 6 change classes and over all.
+
+```bash
+pip install "git+https://github.com/modiius/data-lidar.git"
+python use_data_lidar.py                 # urb3dcd_v2, downloads tiles on first use
+python use_data_lidar.py --dataset klagenfurt   # real-data transfer test (2 classes)
+python use_data_lidar.py --quick         # sparse test stride for CPU smoke tests
+```
+Verified in this session (CPU): 18.44 M parameters (TGRS 2024 Table V), 5 training steps
+on real cylinders (loss 2.098 -> 1.972), full vote scoring of LyonS.npz (159 cylinders)
+with the mIoU computation running. With untrained weights the absolute scores are
+meaningless — the check is that both pipelines speak the same format end to end.
+
 ## Deliberate differences (to mention in the paper section)
 
 - validation cylinders are drawn once (fixed seed) and reused each epoch; hers are redrawn;
