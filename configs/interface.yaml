@@ -1,0 +1,21 @@
+# Shared Interface Contract — Groups A, B, D, E (Joint_sheet.pdf)
+# Pointcept conventions in plain PyTorch (compatible with Group E's `data-lidar`).
+
+batch_dict:
+  required_keys:
+    coord: {shape: [N, 3], dtype: float32, units: metres, normalization: joint_min_shift}
+    feat: {shape: [N, C], dtype: float32, default_C: 1, default_value: ones}
+    offset: {shape: [B], dtype: int64}
+    coord_t1: {shape: [M, 3], dtype: float32, units: metres, normalization: joint_min_shift}
+    feat_t1: {shape: [M, C], dtype: float32, default_C: 1, default_value: ones}
+    offset_t1: {shape: [B], dtype: int64}
+    segment: {shape: [N], dtype: int64, ignore_index: -100}
+
+model_interface:
+  base_class: torch.nn.Module
+  signature: "forward(data_dict: dict) -> torch.Tensor"
+  output_shape: [N, num_classes]
+
+evaluation_interface:
+  prediction_format: "One <tile_name>.npy per test tile (int64, shape [N_raw]) in raw Date-2 PLY order"
+  metrics_reported: [mIoU_change_classes, mIoU_all_classes]
