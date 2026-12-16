@@ -16,7 +16,6 @@ Iris repo correspondence:
 import os
 import numpy as np
 import torch
-from plyfile import PlyData
 from scipy.spatial import cKDTree
 
 NUM_CLASSES = 7
@@ -34,6 +33,7 @@ def find_pairs(root):
 
 
 def read_ply(path, element="params", label_field="label_ch"):
+    from plyfile import PlyData
     ply = PlyData.read(path)
     names = [e.name for e in ply.elements]
     el = ply[element] if element in names else ply.elements[0]

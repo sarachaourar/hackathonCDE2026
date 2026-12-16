@@ -1,0 +1,18 @@
+# Evaluation / Inference Config — Iris Original Weights & Retrained Checkpoints (v2)
+# Usage: python evaluate.py --config configs/eval_inference.yaml
+
+checkpoint:
+  path: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/iris_weights/SiameseKPConv.pt
+  weight_name: best_miou_ch
+
+data:
+  test_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/datasets/Urb3DCD_V2/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Test
+  first_subsampling: 1.0
+  radius: 50.0
+
+evaluation:
+  batch_size: 8
+  precise_distances: false     # Set true for float64 neighbor distances
+
+output:
+  dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/predictions/siamesekpconv_orig

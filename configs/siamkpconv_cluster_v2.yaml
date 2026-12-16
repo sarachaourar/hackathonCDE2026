@@ -1,0 +1,41 @@
+# Full-Budget GPU Cluster Training Config — Lab Cluster (Shivam Pande, Thu 10:30)
+# Mirrors Iris de Gélis's exact 550-epoch x 6000-cylinder budget & ExponentialLR(0.9885)
+# with v2 deterministic full-tile validation, 1.0 m tile caching, and optional anti-overfitting augs.
+
+data:
+  train_dir: /path/to/1-Lidar05/Train
+  val_dir: /path/to/1-Lidar05/Val
+  test_dir: /path/to/1-Lidar05/Test
+  cache_dir: cache/urb3dcd_v2_1m_round
+  first_subsampling: 1.0
+  radius: 50.0
+  augmentation:
+    sigma: 0.01
+    clip: 0.05
+    random_flip: true
+    scale_range: [0.95, 1.05]
+    point_dropout: 0.05
+
+training:
+  seed: 0
+  epochs: 550
+  cylinders_per_epoch: 6000
+  val_mode: full_tiles         # Deterministic full-tile validation on both Val tiles
+  val_cylinders: 3000
+  batch_size: 10
+  grad_accum_steps: 1
+  num_workers: 6
+  lr: 0.01
+  momentum: 0.98
+  weight_decay: 0.001
+  lr_scheduler: exponential    # Original Iris schedule: 0.1 ** (1/200) per epoch
+  lr_gamma: 0.9885
+  lr_min: 1.0e-4
+  grad_clip: 100
+  lambda_reg: 1.0e-6
+  early_stop: 50
+  time_limit_hours: null
+
+output:
+  dir: runs/siamkpconv_cluster_v2
+  kernel_cache: runs/kernels

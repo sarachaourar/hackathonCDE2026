@@ -1,0 +1,44 @@
+# Optimized High-Accuracy Training Config — Colab Pro (L4) / Kaggle (T4/P100)
+# Built on Iris de Gélis's hyperparameters with v2 optimizations:
+#   - CosineAnnealingLR (0.01 -> 1e-4) over 150 epochs x 2000 cylinders/epoch
+#   - Anti-overfitting augmentations (shared XY flips, mild scale 0.95-1.05, 5% point dropout)
+#   - Deterministic full-tile validation (overlapping 50 m cylinders across all Val points)
+#   - 1.0 m tile caching to disk so Colab/Kaggle restarts skip PLY subsampling
+
+data:
+  train_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/datasets/Urb3DCD_V2/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Train
+  val_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/datasets/Urb3DCD_V2/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Val
+  test_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/datasets/Urb3DCD_V2/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Test
+  cache_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/cache/urb3dcd_v2_1m_round
+  first_subsampling: 1.0
+  radius: 50.0
+  augmentation:
+    sigma: 0.01
+    clip: 0.05
+    random_flip: true          # Shared X/Y mirror flips (Date 1 & Date 2)
+    scale_range: [0.95, 1.05]  # Mild isotropic scaling (Date 1 & Date 2)
+    point_dropout: 0.05        # Mild random point dropout (up to 5%)
+
+training:
+  seed: 42
+  epochs: 150
+  cylinders_per_epoch: 2000
+  val_mode: full_tiles         # Deterministic overlapping-cylinder voting on all Val tiles
+  val_cylinders: 3000          # Used only when val_mode: random_fixed
+  batch_size: 8                # Use --batch_size 4 --grad_accum_steps 2 on 16 GB T4
+  grad_accum_steps: 1
+  num_workers: 4
+  lr: 0.01
+  momentum: 0.98
+  weight_decay: 0.001
+  lr_scheduler: cosine         # Smooth decay lr -> lr_min across `epochs`
+  lr_min: 1.0e-4
+  lr_gamma: 0.9885             # Used only when lr_scheduler: exponential
+  grad_clip: 100
+  lambda_reg: 1.0e-6
+  early_stop: 40
+  time_limit_hours: 11.0       # Stop cleanly before 12h Colab/Kaggle limit; rerun to resume
+
+output:
+  dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/runs/siamkpconv_colab_v2
+  kernel_cache: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/cache/kernels

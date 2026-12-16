@@ -58,10 +58,16 @@ model.load_state_dict(ck["models"]["best_miou_ch"], strict=True)  # same paramet
 Training from scratch (config file + budget parameters, runnable on the cluster):
 ```bash
 python train.py --config configs/siamkpconv_urb3dcd.yaml --seed 0 --epochs 10 --out runs/seed0
-python evaluate.py runs/seed0/best_miou_ch.pt --config configs/siamkpconv_urb3dcd.yaml
+python evaluate.py --checkpoint runs/seed0/best_miou_ch.pt --config configs/eval_inference.yaml
 ```
 Edit `configs/siamkpconv_urb3dcd.yaml`: the three `data/*_dir` paths and `output.dir`
 (use a Drive path on Colab so checkpoints survive disconnects).
+
+### Optimised v2 configs (`configs/`)
+* `configs/siamkpconv_colab_v2.yaml` — Colab Pro / Kaggle preset (150 ep × 2000 cyl, `CosineAnnealingLR`, anti-overfitting XY flips / mild scale / 5% dropout, deterministic `val_mode: full_tiles`, 1 m tile caching, `time_limit_hours: 11.0`, `grad_accum_steps` support, `training_log.csv`).
+* `configs/siamkpconv_cluster_v2.yaml` — Lab GPU cluster preset (550 ep × 6000 cyl, `ExponentialLR 0.9885`, deterministic full-tile val, 1 m tile caching).
+* `configs/eval_inference.yaml` — Config-driven evaluation for `evaluate.py --config configs/eval_inference.yaml` (supports `--precise_distances` and Iris / v1 / v2 checkpoints).
+* `configs/interface.yaml` — Shared Pointcept / `Joint_sheet.pdf` interface contract.
 
 ## Group E's loader (`data-lidar`)
 
