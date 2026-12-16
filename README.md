@@ -84,6 +84,16 @@ on real cylinders (loss 2.098 -> 1.972), full vote scoring of LyonS.npz (159 cyl
 with the mIoU computation running. With untrained weights the absolute scores are
 meaningless — the check is that both pipelines speak the same format end to end.
 
+## Training & evaluation notebook (hand-off)
+
+`notebooks/colab_train.ipynb` — a Colab notebook for the whole training + evaluation
+hand-off: one cell to edit (`DATASET`, with automatic path verification and a
+Drive-discovery fallback if the path is wrong), a 1-epoch speed check to plan the budget,
+the training run (auto-resumes after Colab disconnects via `latest.pt` on Drive), and
+`evaluate.py` on the Test tiles (mIoU over the 6 change classes + over all, 1 m and full
+resolution, `metrics.json`). The notebook only wires paths and budgets; the code is the
+repository's command-line scripts, so the cluster runs the same thing without the notebook.
+
 ## Deliberate differences (to mention in the paper section)
 
 - validation cylinders are drawn once (fixed seed) and reused each epoch; hers are redrawn;
