@@ -1,0 +1,72 @@
+# Shared Interface Contract — Groups A, B, D, E
+# Basis for the Tuesday A+B+E interface session and Joint_sheet.pdf.
+# Follows Pointcept conventions in plain PyTorch (no compiled extensions).
+
+batch_dict:
+  # One sample = one 50 m radius cylinder pair, packed along the point dimension.
+  required_keys:
+    coord:
+      shape: [N, 3]
+      dtype: float32
+      units: metres
+      normalization: joint_min_shift  # subtract min(coord_t1 U coord) per cylinder; preserves metric scale & alignment
+      meaning: Date-2 point coordinates
+    feat:
+      shape: [N, C]
+      dtype: float32
+      default_C: 1
+      default_value: ones  # constant 1.0 column (matches FEAT=0 -> FEAT+1=1 in Iris's original KPConv)
+      meaning: Date-2 per-point input features
+    offset:
+      shape: [B]
+      dtype: int64
+      meaning: Cumulative point counts per sample for Date 2 (e.g. [n_0, n_0+n_1, ...])
+    coord_t1:
+      shape: [M, 3]
+      dtype: float32
+      units: metres
+      normalization: joint_min_shift  # exact same (x_min, y_min, z_min) shift as coord
+      meaning: Date-1 point coordinates
+    feat_t1:
+      shape: [M, C]
+      dtype: float32
+      default_C: 1
+      default_value: ones
+      meaning: Date-1 per-point input features
+    offset_t1:
+      shape: [B]
+      dtype: int64
+      meaning: Cumulative point counts per sample for Date 1
+    segment:
+      shape: [N]
+      dtype: int64
+      ignore_index: -100
+      meaning: Date-2 change labels (0..6 for Urb3DCD-V2; 0..2 for MultiChange3D)
+
+  optional_keys:
+    # Used by Group B (Utonia / Sonata) if available; models zero-fill when absent (ALS has no RGB/normals).
+    color: {shape: [N, 3], dtype: float32, default: zeros}
+    color_t1: {shape: [M, 3], dtype: float32, default: zeros}
+    normal: {shape: [N, 3], dtype: float32, default: zeros}
+    normal_t1: {shape: [M, 3], dtype: float32, default: zeros}
+    # Used during inference (Group A & E) to reassemble full tiles in original point order for Group D.
+    point_idx: {shape: [N], dtype: int64, meaning: Original point index in the full Date-2 PLY tile}
+    tile_name: {shape: [B], dtype: str, meaning: Tile filename / identifier}
+
+model_interface:
+  base_class: torch.nn.Module
+  signature: "forward(data_dict: dict) -> torch.Tensor"
+  output:
+    name: logits
+    shape: [N, num_classes]
+    dtype: float32
+    meaning: Per-point class logits for Date-2 points
+  subsampling:
+    offline_first_subsampling_m: 1.0  # Applied once by Group E's loader and cached
+    internal_multiscale: true         # Handled inside model.forward() (1m -> 2m -> 4m -> 8m -> 16m)
+
+evaluation_interface:
+  prediction_format: "One .npy file per tile (int64, shape [N_tile]) in the exact point order of the raw Date-2 PLY"
+  metrics_reported:
+    - mIoU_change_classes  # Mean IoU over change classes only (classes 1..6 on Urb3DCD-V2)
+    - mIoU_all_classes     # Mean IoU over all classes including unchanged (classes 0..6)

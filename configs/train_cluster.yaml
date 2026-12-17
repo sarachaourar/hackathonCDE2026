@@ -1,0 +1,46 @@
+# Full-Budget Training Config — Lab GPU Cluster (launched by Shivam Pande from Thu 10:30)
+# Mirrors Iris de Gélis's original conf/training/defaultUrb3D.yaml hyperparameters.
+
+experiment:
+  name: siamesekpconv_retrain_cluster
+  seed: 42
+  device: cuda
+  output_dir: runs/siamesekpconv_cluster
+
+includes:
+  model_config: configs/model_siamesekpconv.yaml
+  data_config: configs/data_urb3dcd_v2.yaml
+
+training:
+  # Full original budget from defaultUrb3D.yaml & Urb3DSimulPair.yaml
+  epochs: 550
+  cylinders_per_epoch: 6000
+  batch_size: 10
+  grad_accum_steps: 1
+  num_workers: 8
+  val_stride: 40.0           # Deterministic full-tile validation on both Val tiles
+  save_every_epoch: true
+  early_stop_patience: 50    # Stop if deterministic val mIoU_change does not improve for 50 epochs
+
+  optimizer:
+    name: SGD
+    lr: 0.01
+    momentum: 0.98
+    weight_decay: 1.0e-3
+    grad_clip: 100.0
+
+  lr_scheduler:
+    name: ExponentialLR
+    gamma: 0.9885            # 0.1 ** (1 / 200): divides LR by 10 every 200 epochs
+
+  bn_scheduler:
+    bn_momentum: 0.02
+    bn_decay: 0.9
+    decay_step: 1000
+    bn_clip: 0.01
+
+  loss:
+    name: CrossEntropyLoss
+    ignore_index: -100
+    use_class_weights: true
+    label_smoothing: 0.0

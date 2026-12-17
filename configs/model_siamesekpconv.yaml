@@ -1,0 +1,77 @@
+# Siamese KPConv Architecture Config (Group A — Minimum Deliverable)
+# Translated directly from IdeGelis/torch-points3d-SiameseKPConv:
+#   conf/models/change_detection/siamesekpconv.yaml
+# Keep every dimension exact so Iris de Gélis's trained weights load without modification.
+
+model:
+  name: SiameseKPConv
+  num_classes: 7             # Urb3DCD-V2: 0 unchanged + 6 change classes
+  in_feat_dim: 1             # FEAT=0 -> FEAT + 1 = 1 (constant 1.0 feature column)
+  base_channels: 64          # in_feat = 64
+  in_grid_size: 1.0          # first_subsampling = 1.0 m
+  bn_momentum: 0.02
+  shared_encoder: true       # Siamese: Date 1 and Date 2 share encoder weights
+
+  kpconv:
+    n_kernel_points: 25      # IMPORTANT: 25 kernel points (not 15)
+    kp_extent: 1.2           # standard KPConv influence distance factor
+    conv_radius: 2.5         # radius = conv_radius * prev_grid_size
+    deformable: false        # all 5 stages use rigid KPConv
+
+  encoder:
+    # 5 spatial stages; each stage has 2 blocks (first block same-scale or strided downsampling)
+    stages:
+      - stage: 0
+        blocks: [SimpleBlock, ResnetBBlock]
+        channels: [[1, 64], [64, 128]]
+        prev_grid_size: [1.0, 1.0]
+        grid_size: [1.0, 1.0]
+        has_bottleneck: [false, true]
+        max_num_neighbors: [25, 25]
+      - stage: 1
+        blocks: [ResnetBBlock, ResnetBBlock]
+        channels: [[128, 128], [128, 256]]
+        prev_grid_size: [1.0, 2.0]
+        grid_size: [2.0, 2.0]
+        has_bottleneck: [true, true]
+        max_num_neighbors: [25, 30]
+      - stage: 2
+        blocks: [ResnetBBlock, ResnetBBlock]
+        channels: [[256, 256], [256, 512]]
+        prev_grid_size: [2.0, 4.0]
+        grid_size: [4.0, 4.0]
+        has_bottleneck: [true, true]
+        max_num_neighbors: [30, 38]
+      - stage: 3
+        blocks: [ResnetBBlock, ResnetBBlock]
+        channels: [[512, 512], [512, 1024]]
+        prev_grid_size: [4.0, 8.0]
+        grid_size: [8.0, 8.0]
+        has_bottleneck: [true, true]
+        max_num_neighbors: [38, 38]
+      - stage: 4
+        blocks: [ResnetBBlock, ResnetBBlock]
+        channels: [[1024, 1024], [1024, 2048]]
+        prev_grid_size: [8.0, 16.0]
+        grid_size: [16.0, 16.0]
+        has_bottleneck: [true, true]
+        max_num_neighbors: [38, 38]
+
+  fusion:
+    type: late_difference    # For each Date-2 point at each scale: f_t2 - f_t1_nearest_neighbor
+    nn_k: 1
+
+  decoder:
+    # 4 upsampling stages (nearest-neighbor interpolation up_k=1 + skip connection from feature diff)
+    skip: true
+    up_k: [1, 1, 1, 1]
+    channels:
+      - [3072, 512]          # 2048 (upsampled) + 1024 (skip diff) -> 512
+      - [1024, 256]          # 512  (upsampled) + 512  (skip diff) -> 256
+      - [512, 128]           # 256  (upsampled) + 256  (skip diff) -> 128
+      - [256, 64]            # 128  (upsampled) + 128  (skip diff) -> 64
+
+  head:
+    mlp_channels: [64, 64]
+    dropout: 0.5
+    out_channels: 7

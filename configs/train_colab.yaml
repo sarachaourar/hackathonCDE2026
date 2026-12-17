@@ -1,0 +1,47 @@
+# High-Accuracy Training Config — Google Colab Pro (L4 GPU, Group A)
+# CLI-driven (no notebook-only code); budget parameters (epochs, cylinders_per_epoch, seed)
+# are explicitly exposed as required by the hackathon brief.
+
+experiment:
+  name: siamesekpconv_retrain_colab_v2
+  seed: 42
+  device: cuda
+  output_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/runs/siamesekpconv_colab_v2
+
+includes:
+  model_config: configs/model_siamesekpconv.yaml
+  data_config: configs/data_urb3dcd_v2.yaml
+
+training:
+  # High-accuracy budget (~225,000 cylinders total, smooth cosine decay to 1e-4)
+  epochs: 150
+  cylinders_per_epoch: 1500
+  batch_size: 8              # Fits comfortably on Colab Pro L4 (24 GB VRAM); stabilizes BN & SGD
+  grad_accum_steps: 1        # Set to 2 if using a smaller T4 (16 GB) with batch_size=4
+  num_workers: 4
+  val_stride: 40.0           # Deterministic full-tile validation on overlapping 50 m cylinders
+  save_every_epoch: true     # Mandatory on Colab in case of disconnects
+  early_stop_patience: 40    # Generous patience on deterministic full-tile val_mIoU_ch
+
+  optimizer:
+    name: SGD
+    lr: 0.01
+    momentum: 0.98
+    weight_decay: 1.0e-3
+    grad_clip: 100.0
+
+  lr_scheduler:
+    name: CosineAnnealingLR
+    eta_min: 1.0e-4          # Smoothly decays LR from 0.01 -> 0.0001 across all 150 epochs
+
+  bn_scheduler:
+    bn_momentum: 0.02
+    bn_decay: 0.9
+    decay_step: 1000
+    bn_clip: 0.01
+
+  loss:
+    name: CrossEntropyLoss
+    ignore_index: -100
+    use_class_weights: true  # Matches Iris's sqrt(mean / count) class weights
+    label_smoothing: 0.0

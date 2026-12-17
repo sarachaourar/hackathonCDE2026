@@ -1,0 +1,43 @@
+# Urb3DCD-V2 Dataset & Preprocessing Config
+# Matches IdeGelis/torch-points3d-SiameseKPConv:
+#   conf/data/change_detection/Urb3DSimulPair.yaml
+
+dataset:
+  name: Urb3DCD-V2-ALS-low-density
+  format: ply
+  label_field: label_ch      # PLY scalar field holding change labels
+  ignore_index: -100
+  num_classes: 7
+  class_names:
+    0: unchanged
+    1: new_building
+    2: demolition
+    3: new_vegetation
+    4: vegetation_growth
+    5: missing_vegetation
+    6: mobile_objects
+
+  # Update these paths for Colab (Google Drive) or the lab cluster
+  paths:
+    root_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/datasets/Urb3DCD_V2/IEEE_Dataset_V2_Lid05_MS/1-Lidar05
+    train_split: Train
+    val_split: Val
+    test_split: Test
+    cache_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/cache/urb3dcd_v2_1m
+
+  preprocessing:
+    first_subsampling: 1.0   # 1.0 m GridSampling3D (applied offline & cached)
+    cylinder_radius: 50.0    # 50 m radius cylinders (fits in GPU memory)
+    normalization: joint_min_shift  # subtract joint (x_min, y_min, z_min) of Date 1 U Date 2
+    use_category: false      # Do not use per-date semantic labels as input
+
+  sampling:
+    class_balanced_cylinders: true  # Crucial to avoid predicting "unchanged" everywhere
+    use_class_weights: true
+
+  augmentation:              # Applied on train split only
+    enabled: true
+    random_z_rotation: true  # [0, 2*pi]
+    gaussian_jitter:
+      std: 0.01
+      clip: 0.05
