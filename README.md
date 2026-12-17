@@ -1,4 +1,4 @@
-# Group A — Siamese KPConv in Plain PyTorch (v1)
+# Group A — Siamese KPConv in Plain PyTorch (v2)
 
 Plain-PyTorch reimplementation of **Siamese KPConv** (de Gélis, Lefèvre, Corpetti, *ISPRS J. P&RS* 2023) following Pointcept's packed-batch convention (`coord`, `feat`, `offset`, `coord_t1`, `feat_t1`, `offset_t1`, `segment`) with zero compiled C++/CUDA extensions.
 
