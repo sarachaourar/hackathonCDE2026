@@ -1,0 +1,30 @@
+# Inference & Evaluation Config — Group A (Original Weights Check + Hand-off to Group E)
+# Target score on Urb3DCD-V2 ALS low density with Iris's original weights:
+#   80.12 % mIoU over the 6 change classes (TGRS 2024, Table reference, mean of 3 runs).
+
+experiment:
+  name: siamesekpconv_eval_original_weights
+  seed: 42
+  device: cuda
+
+includes:
+  model_config: configs/model_siamesekpconv.yaml
+  data_config: configs/data_urb3dcd_v2.yaml
+
+checkpoint:
+  # Path to Iris de Gélis's original trained weights (loaded read-only, never edited)
+  path: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/iris_weights/SiameseKPConv.pt
+  is_original_tp3d_checkpoint: true  # Triggers parameter-name mapping into our modern PyTorch model
+  strict_load: true                  # Fail loudly if any key or shape mismatches
+
+inference:
+  split: test
+  batch_size: 4
+  num_workers: 2
+  cylinder_radius: 50.0
+  voting_strategy: mean_logits       # Average logits across overlapping cylinders before argmax
+  project_to_full_resolution: true   # Nearest-neighbor map from 1.0 m subsampled cloud back to raw PLY points
+
+output:
+  predictions_dir: /content/drive/MyDrive/CDE/UBS/GDAP/Hackathon/predictions/siamesekpconv_orig
+  file_format: npy                   # One <tile_name>.npy (int64, raw Date-2 point order) for Group D's eval script
