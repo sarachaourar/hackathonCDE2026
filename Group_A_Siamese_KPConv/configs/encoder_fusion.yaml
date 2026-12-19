@@ -1,0 +1,31 @@
+# Encoder Fusion SiamKPConv (TGRS 2024) on Urb3DCD-V2 low-density ALS (1-Lidar05), FULL budget (Iris de Gelis's settings:
+# conf/training/defaultUrb3D.yaml, conf/lr_scheduler/exponential.yaml, conf/data/change_detection/Urb3DSimulPair.yaml).
+# Run from anywhere; paths are relative to the repository root. Rerun the same command to resume.
+#   python Group_A_Siamese_KPConv/scripts/train.py --config Group_A_Siamese_KPConv/configs/encoder_fusion.yaml --seed 0
+# Reduced budget: add e.g. --epochs 35 --time_limit_hours 5
+model: encoder_fusion                # siamese_kpconv | encoder_fusion | encoder_fusion_diff_skips (siamkpconv/models.py)
+data:
+  train_dir: data/1-Lidar05/Train
+  val_dir: data/1-Lidar05/Val
+  test_dir: data/1-Lidar05/Test
+  loader: ours                # ours (Iris's pipeline, default) | group_e (needs data-lidar; see README)
+  first_subsampling: 1.0      # m, grid of the input points (dl0)
+  radius: 50.0                # m, cylinder radius
+training:
+  seed: 0
+  epochs: 550                 # original budget; reduce with --epochs
+  cylinders_per_epoch: 6000   # original sample_per_epoch (600 steps of batch 10)
+  val_cylinders: 3000         # original: sample_per_epoch / 2
+  batch_size: 10
+  num_workers: 2
+  lr: 0.01
+  momentum: 0.98
+  weight_decay: 0.001
+  lr_gamma: 0.9885            # per epoch, = 0.1 ** (1/200)
+  grad_clip: 100              # clip by value
+  lambda_reg: 1.0e-6          # extra L2 term, as in loss_weights.lambda_reg
+  early_stop: 50              # epochs without val mIoU_ch improvement
+  time_limit_hours: null
+output:
+  dir: runs/{model}_seed{seed}     # e.g. runs/encoder_fusion_seed0
+  kernel_cache: runs/kernels

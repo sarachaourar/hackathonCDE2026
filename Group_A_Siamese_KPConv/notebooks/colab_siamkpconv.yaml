@@ -1,0 +1,30 @@
+# Colab copy (Drive paths), kept with the notebooks. For local or cluster runs use configs/siamkpconv.yaml.
+# Siamese KPConv on Urb3DCD-V2, low-density ALS (1-Lidar05). Values from Iris de Gelis's configs:
+#   conf/training/defaultUrb3D.yaml, conf/lr_scheduler/exponential.yaml,
+#   conf/data/change_detection/Urb3DSimulPair.yaml, conf/models/change_detection/siamesekpconv.yaml
+# siamese_kpconv | encoder_fusion | encoder_fusion_diff_skips (siamkpconv/models.py); --model overrides it
+model: siamese_kpconv
+data:
+  train_dir: /content/drive/MyDrive/GroupA/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Train
+  val_dir: /content/drive/MyDrive/GroupA/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Val
+  test_dir: /content/drive/MyDrive/GroupA/IEEE_Dataset_V2_Lid05_MS/1-Lidar05/Test
+  first_subsampling: 1.0      # m, grid of the input points (dl0)
+  radius: 50.0                # m, cylinder radius
+training:
+  seed: 0
+  epochs: 550                 # original budget; reduce on Colab (e.g. --epochs 10)
+  cylinders_per_epoch: 6000   # original sample_per_epoch (600 steps of batch 10)
+  val_cylinders: 3000         # original: sample_per_epoch / 2
+  batch_size: 10
+  num_workers: 2
+  lr: 0.01
+  momentum: 0.98
+  weight_decay: 0.001
+  lr_gamma: 0.9885            # per epoch, = 0.1 ** (1/200)
+  grad_clip: 100              # clip by value
+  lambda_reg: 1.0e-6          # extra L2 term, as in loss_weights.lambda_reg
+  early_stop: 50              # epochs without val mIoU_ch improvement
+  time_limit_hours: null      # e.g. 11 on Colab: stop cleanly before the session ends
+output:
+  dir: /content/drive/MyDrive/GroupA/runs/siamkpconv_seed0
+  kernel_cache: /content/drive/MyDrive/GroupA/runs/kernels

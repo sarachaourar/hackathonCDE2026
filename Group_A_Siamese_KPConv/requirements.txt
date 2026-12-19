@@ -1,0 +1,10 @@
+# Install PyTorch first from pytorch.org (RTX 50-series: a build for CUDA 12.8 or newer)
+numpy
+scipy
+plyfile
+pyyaml
+omegaconf        # to open Iris's torch-points3d checkpoints
+matplotlib       # notebooks only
+# or simply: pip install -e .   (package siamkpconv, see pyproject.toml)
+# optional, group E's loader (cross-check, Klagenfurt):
+# data-lidar @ git+https://github.com/modiius/data-lidar.git
